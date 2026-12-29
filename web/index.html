@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NetPulse — Real-Time Network Traffic Analyzer</title>
+  <meta name="description" content="Real-time network traffic analyzer, protocol statistics, IP monitor, traffic graphs, and Mini-NIDS security alerts powered by Python and Scapy." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2310b981' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12h4l3-7 4 14 3-7h6'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+    <!-- Sidebar Navigation (9 Requested Sections) -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12h4l3-7 4 14 3-7h6" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">NetPulse</div>
+          <div class="brand-sub">Traffic Analyzer</div>
+        </div>
+      </div>
+
+      <ul class="nav-list">
+        <li>
+          <button type="button" class="nav-btn active" data-view="overview" id="nav-overview">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            Overview
+          </button>
+        </li>
+        <li>
+          <button type="button" class="nav-btn" data-view="filters" id="nav-filters">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+            Filters
+          </button>
+        </li>
+        <li>
+          <button type="button" class="nav-btn" data-view="alerts" id="nav-alerts">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            Security Alerts
+            <span id="navAlertBadge" class="nav-badge hidden">0</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="nav-btn" data-view="packets" id="nav-packets">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            Packets
+          </button>
+        </li>
+        <li>
+          <button type="button" class="nav-btn" data-view="ip-monitor" id="nav-ip-monitor">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+            IP Address Monitor
+          </button>
+        </li>
+        <li>
+          <button type="button" class="nav-btn" data-view="traffic-graph" id="nav-traffic-graph">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 20 9 4 6 12 2 12"/></svg>
+            Traffic Graph
+          </button>
+        </li>
+        <li>
+          <button type="button" class="nav-btn" data-view="statistics" id="nav-statistics">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            Network Statistics
+          </button>
+        </li>
+        <li>
+          <button type="button" class="nav-btn" data-view="live-monitor" id="nav-live-monitor">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+            Live Traffic Monitor
+          </button>
+        </li>
+        <li>
+          <button type="button" class="nav-btn" data-view="settings" id="nav-settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+            Settings
+          </button>
+        </li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <div class="conn-row">
+          <span><span id="connDot" class="conn-dot"></span><span id="connText">Connecting…</span></span>
+          <span id="serverClock" class="mono muted">--:--:--</span>
+        </div>
+        <button id="themeToggleBtn" type="button" class="btn btn-sm">Switch to Light Theme</button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menuBtn" type="button" class="menu-btn" aria-label="Open navigation menu">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <h1 id="pageTitle" class="page-title">Overview</h1>
+        </div>
+
+        <div class="topbar-actions">
+          <span id="modeChip" class="mode-chip">DEMO MODE</span>
+          <button id="pauseBtn" type="button" class="btn btn-primary">Pause</button>
+          <button id="resetBtn" type="button" class="btn">Reset</button>
+          <button id="exportCsvTopBtn" type="button" class="btn"><span class="btn-label-desktop">Export </span>CSV</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- Active Filter Banner -->
+        <div id="activeFilterBanner" class="filter-banner hidden" style="margin-bottom: 16px;">
+          <span class="secondary">Active filters:</span>
+          <span id="activeFilterChips" style="display:flex;flex-wrap:wrap;gap:6px;"></span>
+          <button id="clearFiltersQuickBtn" type="button" class="btn btn-sm" style="margin-left:auto;">Clear all</button>
+        </div>
+
+        <!-- 1. OVERVIEW -->
+        <section id="view-overview" class="view active" aria-labelledby="pageTitle">
+          <div class="kpi-grid">
+            <div class="card">
+              <div class="kpi-label">Total Packets</div>
+              <div id="kpiPackets" class="kpi-value">0</div>
+              <div id="kpiUptime" class="kpi-meta">00:00 uptime</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">Data Transferred</div>
+              <div id="kpiBytes" class="kpi-value">0 B</div>
+              <div id="kpiAvgSize" class="kpi-meta">0 B avg</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">Live Throughput</div>
+              <div id="kpiPps" class="kpi-value">0 pkt/s</div>
+              <div id="kpiBps" class="kpi-meta">0 B/s</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">Unique Hosts</div>
+              <div id="kpiHosts" class="kpi-value">0</div>
+              <div class="kpi-meta">Active endpoints</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">Security Alerts</div>
+              <div id="kpiAlerts" class="kpi-value alert-color">0</div>
+              <div id="kpiAlertsMeta" class="kpi-meta">0 active</div>
+            </div>
+          </div>
+
+          <div class="grid-3-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Throughput (Packets / sec)</h2>
+                  <div class="card-sub">Rolling 60-second capture rate</div>
+                </div>
+                <button type="button" class="btn btn-sm" data-goto="traffic-graph">Open Traffic Graph</button>
+              </div>
+              <div class="canvas-box">
+                <canvas id="overviewLineCanvas"></canvas>
+                <div id="overviewTooltip" class="chart-tooltip hidden"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Protocol Breakdown</h2>
+                  <div class="card-sub">Share by packet count</div>
+                </div>
+                <button type="button" class="btn btn-sm" data-goto="statistics">Full Stats</button>
+              </div>
+              <div id="overviewProtoBars" class="proto-stack"></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">Top Active IPs</h2>
+                <button type="button" class="btn btn-sm" data-goto="ip-monitor">View all</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>IP Address</th>
+                      <th>Scope</th>
+                      <th class="num">Total Pkts</th>
+                      <th class="num">Total Data</th>
+                      <th>Volume</th>
+                    </tr>
+                  </thead>
+                  <tbody id="overviewTopIpsBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">Recent Security Alerts</h2>
+                <button type="button" class="btn btn-sm" data-goto="alerts">View all</button>
+              </div>
+              <div id="overviewAlertsList" class="alert-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. FILTERS -->
+        <section id="view-filters" class="view">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Packet Stream &amp; View Filters</h2>
+                <div class="card-sub">Applied immediately across Packets, Live Traffic Monitor, and Overview API queries.</div>
+              </div>
+              <button id="resetFiltersBtn" type="button" class="btn">Reset Filters</button>
+            </div>
+
+            <div class="field" style="margin-bottom: 16px;">
+              <label>Protocols</label>
+              <div class="check-group">
+                <label class="pill-toggle"><input type="checkbox" class="filter-proto" value="TCP" /> TCP</label>
+                <label class="pill-toggle"><input type="checkbox" class="filter-proto" value="UDP" /> UDP</label>
+                <label class="pill-toggle"><input type="checkbox" class="filter-proto" value="ICMP" /> ICMP</label>
+                <label class="pill-toggle"><input type="checkbox" class="filter-proto" value="Other" /> Other</label>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label for="filterIpInput">IP Address Match (source or destination)</label>
+                <input id="filterIpInput" class="input mono" type="text" placeholder="e.g. 192.168.1.10" />
+                <span class="field-hint">Partial IP match supported (e.g. 192.168.1.)</span>
+              </div>
+              <div class="field">
+                <label for="filterPortInput">Port Number (source or destination)</label>
+                <input id="filterPortInput" class="input mono" type="text" placeholder="e.g. 443, 53, 22" />
+                <span class="field-hint">Exact port match</span>
+              </div>
+              <div class="field">
+                <label for="filterSearchInput">Search Text (service, flags, summary)</label>
+                <input id="filterSearchInput" class="input" type="text" placeholder="e.g. HTTPS, DNS, Telnet, SYN" />
+              </div>
+              <div class="field">
+                <label for="filterLimitSelect">Max Visible Rows</label>
+                <select id="filterLimitSelect" class="select">
+                  <option value="50">50 packets</option>
+                  <option value="120" selected>120 packets</option>
+                  <option value="250">250 packets</option>
+                  <option value="500">500 packets</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap;">
+              <button id="applyFiltersBtn" type="button" class="btn btn-primary">Apply Filters</button>
+              <button type="button" class="btn" data-goto="packets">Open Packets Table</button>
+              <button type="button" class="btn" data-goto="live-monitor">Open Live Monitor</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Capture Engine Target IP (Server-Side)</h2>
+                <div class="card-sub">Drops non-matching packets before they enter counters, charts, or exports.</div>
+              </div>
+            </div>
+            <div class="toolbar-group">
+              <input id="serverTargetIpInput" class="input mono" style="max-width: 280px;" type="text" placeholder="Exact IPv4/IPv6 (empty = all)" />
+              <button id="applyTargetIpBtn" type="button" class="btn btn-primary">Set Capture Target</button>
+              <button id="clearTargetIpBtn" type="button" class="btn">Monitor All Traffic</button>
+            </div>
+            <div id="serverFilterStatus" class="field-hint" style="margin-top: 10px;">Currently monitoring all traffic.</div>
+          </div>
+        </section>
+
+        <!-- 3. SECURITY ALERTS -->
+        <section id="view-alerts" class="view">
+          <div class="kpi-grid" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
+            <div class="card">
+              <div class="kpi-label">Total Alerts</div>
+              <div id="alertTotalKpi" class="kpi-value">0</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">High Severity</div>
+              <div id="alertHighKpi" class="kpi-value alert-color">0</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">Medium Severity</div>
+              <div id="alertMedKpi" class="kpi-value" style="color: var(--medium);">0</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">Low Severity</div>
+              <div id="alertLowKpi" class="kpi-value" style="color: var(--low);">0</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="toolbar">
+              <div class="toolbar-group">
+                <select id="alertSeverityFilter" class="select" style="width: 150px;">
+                  <option value="all">All Severities</option>
+                  <option value="high">High only</option>
+                  <option value="medium">Medium only</option>
+                  <option value="low">Low only</option>
+                </select>
+                <select id="alertTypeFilter" class="select" style="width: 160px;">
+                  <option value="all">All Alert Types</option>
+                  <option value="Port Scan">Port Scan</option>
+                  <option value="SYN Probe">SYN Probe</option>
+                  <option value="Cleartext">Cleartext</option>
+                  <option value="High Port">High Port</option>
+                </select>
+                <input id="alertSearchInput" class="input" style="width: 210px;" type="text" placeholder="Search IP or detail..." />
+              </div>
+              <button id="clearAlertsBtn" type="button" class="btn btn-danger">Clear Alerts</button>
+            </div>
+            <div id="fullAlertsList" class="alert-list"></div>
+          </div>
+        </section>
+
+        <!-- 4. PACKETS -->
+        <section id="view-packets" class="view">
+          <div class="card">
+            <div class="toolbar">
+              <div class="toolbar-group">
+                <span id="packetsCountLabel" class="secondary mono">0 packets shown</span>
+              </div>
+              <div class="toolbar-group">
+                <input id="quickPacketSearch" class="input" style="width: 220px;" type="text" placeholder="Quick search packets..." />
+                <button id="exportCsvBtn" type="button" class="btn">Export CSV</button>
+                <button id="exportPcapBtn" type="button" class="btn">Export PCAP</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="num">#</th>
+                    <th>Time</th>
+                    <th>Source IP</th>
+                    <th class="num">SPort</th>
+                    <th>Destination IP</th>
+                    <th class="num">DPort</th>
+                    <th>Protocol</th>
+                    <th>Service</th>
+                    <th class="center">Flags</th>
+                    <th class="num">Size</th>
+                  </tr>
+                </thead>
+                <tbody id="packetsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. IP ADDRESS MONITOR -->
+        <section id="view-ip-monitor" class="view">
+          <div class="card">
+            <div class="toolbar">
+              <div class="toolbar-group">
+                <input id="hostSearchInput" class="input" style="width: 220px;" type="text" placeholder="Search IP address..." />
+                <select id="hostScopeFilter" class="select" style="width: 150px;">
+                  <option value="all">All Scopes</option>
+                  <option value="Private LAN">Private LAN</option>
+                  <option value="External">External</option>
+                  <option value="Loopback">Loopback</option>
+                </select>
+                <select id="hostSortSelect" class="select" style="width: 170px;">
+                  <option value="total_bytes">Sort: Total Bytes</option>
+                  <option value="total_packets">Sort: Total Packets</option>
+                  <option value="sent_bytes">Sort: Sent Bytes</option>
+                  <option value="recv_bytes">Sort: Received Bytes</option>
+                  <option value="alerts">Sort: Alerts</option>
+                </select>
+              </div>
+              <span id="hostCountLabel" class="secondary mono">0 hosts</span>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>IP Address</th>
+                    <th>Scope</th>
+                    <th class="num">Sent</th>
+                    <th class="num">Received</th>
+                    <th class="num">Total Pkts</th>
+                    <th class="num">Peers</th>
+                    <th>Top Proto</th>
+                    <th class="num">Alerts</th>
+                    <th>Last Seen</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="hostsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. TRAFFIC GRAPH -->
+        <section id="view-traffic-graph" class="view">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Live Traffic Time-Series</h2>
+                <div class="card-sub">Hover over the graph to inspect packets/sec and bytes/sec</div>
+              </div>
+              <div class="toolbar-group">
+                <button id="metricPpsBtn" type="button" class="btn btn-primary btn-sm">Packets/s</button>
+                <button id="metricBpsBtn" type="button" class="btn btn-sm">Throughput (KB/s)</button>
+              </div>
+            </div>
+            <div class="canvas-box tall">
+              <canvas id="trafficMainCanvas"></canvas>
+              <div id="trafficTooltip" class="chart-tooltip hidden"></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">Protocol Share</h2>
+              </div>
+              <div class="donut-layout">
+                <div class="donut-canvas-wrap">
+                  <canvas id="donutCanvas"></canvas>
+                </div>
+                <div id="donutLegend" class="donut-legend"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">Top Hosts (Sent vs Received)</h2>
+              </div>
+              <div class="canvas-box">
+                <canvas id="hostBarCanvas"></canvas>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. NETWORK STATISTICS -->
+        <section id="view-statistics" class="view">
+          <div class="kpi-grid" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
+            <div class="card">
+              <div class="kpi-label">Peak Packet Rate</div>
+              <div id="statPeakPps" class="kpi-value">0 pkt/s</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">Peak Bandwidth</div>
+              <div id="statPeakBps" class="kpi-value">0 B/s</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">Avg Packet Size</div>
+              <div id="statAvgSize" class="kpi-value">0 B</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">Ring Buffer Usage</div>
+              <div id="statBufferUsage" class="kpi-value">0%</div>
+              <div id="statBufferMeta" class="kpi-meta">0 / 10000</div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">Protocol Matrix</h2>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Protocol</th>
+                      <th class="num">Packets</th>
+                      <th class="num">Bytes</th>
+                      <th class="num">Share</th>
+                      <th class="num">Avg Size</th>
+                    </tr>
+                  </thead>
+                  <tbody id="statsProtoBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">Packet Size Distribution</h2>
+              </div>
+              <div id="sizeDistBars" class="proto-stack"></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">Top Services &amp; Applications</h2>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Service</th>
+                      <th class="num">Packets</th>
+                      <th class="num">Data</th>
+                      <th class="num">Share</th>
+                    </tr>
+                  </thead>
+                  <tbody id="statsServicesBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">TCP Flags Distribution</h2>
+              </div>
+              <div id="tcpFlagsBars" class="proto-stack"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 8. LIVE TRAFFIC MONITOR -->
+        <section id="view-live-monitor" class="view">
+          <div class="card">
+            <div class="toolbar">
+              <div class="toolbar-group">
+                <span id="liveRateSummary" class="mono secondary">0 pkt/s · 0 B/s</span>
+                <span id="liveStatusMsg" class="muted" style="font-size: 12.5px;"></span>
+              </div>
+              <div class="toolbar-group">
+                <label class="pill-toggle"><input id="autoScrollToggle" type="checkbox" checked /> Auto-scroll</label>
+                <button id="livePauseBtn" type="button" class="btn btn-primary btn-sm">Pause Stream</button>
+              </div>
+            </div>
+
+            <div id="liveStreamWrap" class="live-stream-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Source IP</th>
+                    <th>Destination IP</th>
+                    <th>Protocol</th>
+                    <th>Service</th>
+                    <th class="center">Flags</th>
+                    <th class="num">Size</th>
+                  </tr>
+                </thead>
+                <tbody id="liveTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. SETTINGS -->
+        <section id="view-settings" class="view">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">Interface &amp; Performance</h2>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">Appearance Theme</div>
+                  <div class="setting-desc">Saved locally in your browser.</div>
+                </div>
+                <select id="settingTheme" class="select" style="width: 130px;">
+                  <option value="dark">Dark</option>
+                  <option value="light">Light</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">Stream Refresh Interval</div>
+                  <div class="setting-desc">How often SSE pushes snapshots to this browser.</div>
+                </div>
+                <select id="settingInterval" class="select" style="width: 130px;">
+                  <option value="250">250 ms</option>
+                  <option value="500" selected>500 ms</option>
+                  <option value="1000">1000 ms</option>
+                  <option value="2000">2000 ms</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">Demo Traffic Rate</div>
+                  <div class="setting-desc">Synthetic packets/sec in <code>--demo</code> mode.</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <input id="settingDemoRate" type="range" min="1" max="40" value="10" style="width:110px;accent-color:var(--primary);" />
+                  <span id="settingDemoRateLabel" class="mono" style="width:42px;text-align:right;">10/s</span>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">Max Retained Packets</div>
+                  <div class="setting-desc">In-memory ring buffer limit for table &amp; exports.</div>
+                </div>
+                <input id="settingMaxPackets" class="input mono" type="number" min="100" max="100000" step="500" value="10000" style="width: 120px;" />
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">Store Raw Packets for PCAP</div>
+                  <div class="setting-desc">Disable to save RAM on long captures (CSV still works).</div>
+                </div>
+                <label class="switch"><input id="settingStoreRaw" type="checkbox" checked /><span class="slider"></span></label>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">NIDS Detection Rules</h2>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">Port Scan Detection</div>
+                  <div class="setting-desc">Flags hosts probing many distinct ports in 10 seconds.</div>
+                </div>
+                <label class="switch"><input id="settingPortScan" type="checkbox" checked /><span class="slider"></span></label>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">Port Scan Threshold</div>
+                  <div class="setting-desc">Distinct TCP SYN ports in 10s to trigger High alert.</div>
+                </div>
+                <input id="settingScanThreshold" class="input mono" type="number" min="2" max="100" value="6" style="width: 90px;" />
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">SYN Probe Alerts</div>
+                  <div class="setting-desc">Flag individual inbound TCP SYN probes.</div>
+                </div>
+                <label class="switch"><input id="settingSynProbe" type="checkbox" checked /><span class="slider"></span></label>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">Cleartext Protocol Alerts</div>
+                  <div class="setting-desc">Flag HTTP (80), FTP (21), and Telnet (23).</div>
+                </div>
+                <label class="switch"><input id="settingCleartext" type="checkbox" checked /><span class="slider"></span></label>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-name">Unusual High Port Alerts</div>
+                  <div class="setting-desc">Flag non-standard high TCP SYN &amp; UDP ports.</div>
+                </div>
+                <label class="switch"><input id="settingHighPort" type="checkbox" checked /><span class="slider"></span></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="toolbar" style="margin-bottom: 0;">
+              <div class="toolbar-group">
+                <button id="saveSettingsBtn" type="button" class="btn btn-primary">Save Settings</button>
+                <span id="settingsInfo" class="muted" style="font-size: 12.5px;"></span>
+              </div>
+              <div class="toolbar-group">
+                <button id="settingsExportCsv" type="button" class="btn">Download CSV</button>
+                <button id="settingsExportPcap" type="button" class="btn">Download PCAP</button>
+                <button id="settingsResetBtn" type="button" class="btn btn-danger">Reset Session Data</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Capture Runtime Info</h2>
+            </div>
+            <div id="runtimeInfoGrid" class="kv-grid"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Packet Inspector Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
+  <aside id="packetDrawer" class="drawer hidden" aria-label="Packet Inspector">
+    <div class="drawer-header">
+      <h2 class="card-title">Packet Inspector</h2>
+      <button id="closeDrawerBtn" type="button" class="btn btn-sm">Close</button>
+    </div>
+    <div id="drawerBody" class="drawer-body"></div>
+  </aside>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
